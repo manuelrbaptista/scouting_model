@@ -430,7 +430,7 @@
 <div class="content">
 <header>
   <div class="header-inner">
-    <h1>How close is any footballer to being the perfect player?</h1>
+    <h1>How close is any footballer to being a perfect player?</h1>
     <p class="subtitle">Player ratings calculated by weighting their position's relevant KPIs in a 20-80 baseball-inspired scale, adding a bonus for minutes played and applying a league coefficient based on how strong the average team is in the league the player data was taken from</p>
   </div>
 </header>
@@ -1285,6 +1285,40 @@
     pitch.dataset.drawn = "1";
   }
 
+  // Switching tab forgets everything done in the previous one: filters, sorting,
+  // page, opened leagues and chosen players, and goes back to the top of the page.
+  function resetTabs() {
+    ["search", "minAge", "maxAge", "posFilter", "leagueSearch", "cmpSearch"].forEach(id => {
+      document.getElementById(id).value = "";
+    });
+    selectedLeagues.clear();
+    document.querySelectorAll("#leagueList input").forEach(cb => { cb.checked = false; });
+    document.querySelectorAll("#leagueList label").forEach(l => { l.style.display = ""; });
+    document.getElementById("leagueBtn").textContent = "All leagues";
+    document.getElementById("leagueMulti").classList.remove("open");
+
+    sortKey = "rating"; sortDir = -1; page = 0;
+    document.querySelectorAll("th[data-key]").forEach(h => {
+      const on = h.dataset.key === "rating";
+      h.classList.toggle("sorted", on);
+      h.querySelector(".arrow").textContent = on ? " ▼" : "";
+    });
+
+    document.querySelectorAll("#leagues details, #dreamLeagues details").forEach(d => { d.open = false; });
+
+    cmpPlayers = [];
+    cmpMode = "side";
+    document.querySelectorAll(".cmp-toggle button").forEach(b => b.classList.toggle("active", b.dataset.mode === "side"));
+    const eng = teamsData.findIndex(([league]) => league === "ENG 1");
+    const leagueSel = document.getElementById("cmpLeague");
+    leagueSel.value = eng >= 0 ? eng : 0;
+    leagueSel.dispatchEvent(new Event("change"));
+    renderCmp();
+
+    window.scrollTo(0, 0);
+    document.querySelector(".content").scrollTop = 0;
+  }
+
   function setupSorting() {
     document.querySelectorAll("th[data-key]").forEach(th => {
       th.addEventListener("click", () => {
@@ -1326,6 +1360,7 @@
       btn.className = "tab" + (key === currentPos ? " active" : "");
       btn.textContent = label;
       btn.addEventListener("click", () => {
+        resetTabs();
         currentPos = key;
         tabs.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
         const own = ["teams", "dream", "compare"].includes(key);
