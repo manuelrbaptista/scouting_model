@@ -11,9 +11,9 @@
   :root {
     --page: #23282d;
     --bar: #f2d230;
-    --purple: #2d1c58;
-    --purple-dark: #1f1342;
-    --purple-light: #3b2675;
+    --purple: #7b1fa2;
+    --purple-dark: #5c1680;
+    --purple-light: #8e2bb8;
     --bar-text: #1d1d1b;
     --panel: #3b5566;
     --panel-dark: #2f4654;
@@ -50,7 +50,7 @@
   }
   .header-inner { max-width: 1200px; margin: 0 auto; padding: 20px 32px 18px; }
   h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: 0.2px; }
-  .subtitle { margin: 0; max-width: 900px; font-size: 14px; font-weight: 500; line-height: 1.5; color: #cdc3ee; }
+  .subtitle { margin: 0; max-width: 900px; font-size: 14px; font-weight: 500; line-height: 1.5; color: #f0dcf7; }
 
   /* Position tabs (in the sidebar) */
   .tabs { display: flex; flex-direction: column; }
@@ -143,6 +143,7 @@
   }
   th:hover { color: var(--text); }
   th.has-tip { position: sticky; }
+  .no-foot .col-foot { display: none; }
   th sup { font-size: 0.75em; line-height: 0; margin-left: 1px; }
   th.has-tip:hover::after {
     content: attr(data-tip);
@@ -328,7 +329,7 @@
   </div>
 
   <div class="table-wrap">
-    <table>
+    <table id="playersTable">
       <thead>
         <tr>
           <th class="rank">#</th>
@@ -338,7 +339,7 @@
           <th data-key="age" class="num">Age<span class="arrow"></span></th>
           <th data-key="mp" class="num">Minutes<span class="arrow"></span></th>
           <th data-key="mv" class="num has-tip" data-tip="Values missing/wrong comes from a Wyscout deficiency">Value<sup>*</sup><span class="arrow"></span></th>
-          <th data-key="foot">Foot<span class="arrow"></span></th>
+          <th data-key="foot" class="col-foot">Foot<span class="arrow"></span></th>
           <th data-key="rating" class="num sorted">Rating<span class="arrow"> ▼</span></th>
         </tr>
       </thead>
@@ -526,7 +527,11 @@
     return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  // Positions whose Wyscout export has no foot data
+  const NO_FOOT = ["cm_def", "cm_att", "st"];
+
   function render() {
+    document.getElementById("playersTable").classList.toggle("no-foot", NO_FOOT.includes(currentPos));
     const tbody = document.getElementById("rows");
     const start = page * PAGE_SIZE;
     const slice = filtered.slice(start, start + PAGE_SIZE);
@@ -543,7 +548,7 @@
           <td class="num">${p.age ?? "–"}</td>
           <td class="num">${p.mp ?? "–"}</td>
           <td class="num">${p.mv ? "€" + p.mv + "M" : "–"}</td>
-          <td>${p.foot ? escapeHTML(p.foot) : "–"}</td>
+          <td class="col-foot">${p.foot ? escapeHTML(p.foot) : "–"}</td>
           <td class="num rating">${fmt(p.rating, 2)}<span class="bar"><span style="width:${Math.max(0, Math.min(100, (p.rating || 0) * 10))}%"></span></span></td>
         </tr>`).join("");
     }
