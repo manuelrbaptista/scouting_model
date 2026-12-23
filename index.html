@@ -34,7 +34,10 @@
     color: var(--bar-text);
     border-bottom: 3px solid #d9b91a;
   }
-  .header-inner { max-width: 1200px; margin: 0 auto; padding: 18px 32px 6px; }
+  .header-inner { max-width: 1200px; margin: 0 auto; padding: 18px 32px 12px; }
+  .header-sep { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  .header-sep hr { margin: 0; border: none; border-top: 1px solid rgba(29, 29, 27, 0.25); }
+  .tabs { margin-top: 4px; }
   h1 { margin: 0 0 2px; font-size: 24px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; }
   .subtitle { margin: 0; font-size: 14px; font-weight: 600; opacity: 0.8; }
 
@@ -47,12 +50,16 @@
   }
   .tab:hover { opacity: 0.9; }
   .tab.active { opacity: 1; border-bottom-color: var(--bar-text); }
+  .tab.teams-tab {
+    margin-left: 12px; padding-left: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px;
+    border-left: 2px solid rgba(29, 29, 27, 0.3);
+  }
 
   main { max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px; }
 
   .filters {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1.3fr 1fr 1fr;
     gap: 12px;
     background: var(--panel);
     border-radius: 6px;
@@ -72,6 +79,39 @@
     font-size: 13px;
   }
   .filters input::placeholder { color: #8fa3b1; }
+  .range { display: flex; align-items: center; gap: 6px; }
+  .range span { color: var(--muted); }
+
+  /* Multi-select league picker */
+  .multi { position: relative; }
+  .multi-btn {
+    width: 100%; text-align: left; cursor: pointer;
+    padding: 8px 28px 8px 10px; background: var(--panel-dark); color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px; font-family: var(--mono); font-size: 13px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative;
+  }
+  .multi-btn::after { content: "▾"; position: absolute; right: 10px; color: var(--muted); }
+  .multi.open .multi-btn { border-color: var(--bar); }
+  .multi-panel {
+    display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 20;
+    width: 260px; background: var(--panel-dark); border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); padding: 10px;
+  }
+  .multi.open .multi-panel { display: block; }
+  .multi-search { margin-bottom: 8px; }
+  .multi-actions { display: flex; gap: 6px; margin-bottom: 8px; }
+  .multi-actions button {
+    flex: 1; background: var(--panel); color: var(--text); border: none; border-radius: 4px;
+    padding: 6px; font-family: var(--mono); font-size: 12px; cursor: pointer;
+  }
+  .multi-actions button:hover { background: #46637a; }
+  .multi-list { max-height: 260px; overflow-y: auto; }
+  .multi-list label {
+    display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 4px; border-radius: 3px;
+    font-family: var(--mono); font-size: 13px; color: var(--text); text-transform: none; letter-spacing: 0; font-weight: 400; cursor: pointer;
+  }
+  .multi-list label:hover { background: rgba(255, 255, 255, 0.06); }
+  .multi-list input { width: auto; accent-color: var(--bar); }
   .filters input:focus, .filters select:focus { outline: none; border-color: var(--bar); }
 
   .meta { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; color: #9aa7b1; font-size: 12px; font-family: var(--mono); }
@@ -191,7 +231,7 @@
   .radar text { font-family: var(--mono); }
 
   @media (max-width: 800px) {
-    .header-inner, main, .tabs { padding-left: 16px; padding-right: 16px; }
+    .header-inner, main, .tabs, .header-sep { padding-left: 16px; padding-right: 16px; }
     .filters { grid-template-columns: 1fr 1fr; }
     .filters .search { grid-column: 1 / -1; }
   }
@@ -220,6 +260,7 @@
     <h1>Player Ratings</h1>
     <p class="subtitle">Position-weighted KPI ratings adjusted by league coefficient</p>
   </div>
+  <div class="header-sep"><hr></div>
   <nav class="tabs" id="tabs"></nav>
 </header>
 
@@ -230,13 +271,25 @@
       <label for="search">Player or team</label>
       <input id="search" type="text" placeholder="Search...">
     </div>
-    <div>
-      <label for="league">League</label>
-      <select id="league"><option value="">All leagues</option></select>
+    <div class="multi" id="leagueMulti">
+      <label>Leagues</label>
+      <button type="button" class="multi-btn" id="leagueBtn">All leagues</button>
+      <div class="multi-panel" id="leaguePanel">
+        <input type="text" class="multi-search" id="leagueSearch" placeholder="Find a league...">
+        <div class="multi-actions">
+          <button type="button" id="leagueAll">Select all</button>
+          <button type="button" id="leagueClear">Clear</button>
+        </div>
+        <div class="multi-list" id="leagueList"></div>
+      </div>
     </div>
     <div>
-      <label for="maxAge">Max age</label>
-      <input id="maxAge" type="number" min="15" max="45" placeholder="Any">
+      <label for="minAge">Age</label>
+      <div class="range">
+        <input id="minAge" type="number" min="15" max="45" placeholder="Min">
+        <span>–</span>
+        <input id="maxAge" type="number" min="15" max="45" placeholder="Max">
+      </div>
     </div>
     <div>
       <label for="minMins">Min minutes</label>
@@ -278,7 +331,7 @@
   <div id="teamsView" class="hidden-view">
     <div class="meta">
       <span id="teamsCount"></span>
-      <span>Teams sorted by total rating</span>
+      <span>Teams sorted by average rating</span>
     </div>
     <div id="leagues"></div>
   </div>
@@ -289,8 +342,8 @@
   const PAGE_SIZE = 50;
 
   const POSITIONS = [
-    ["cb", "Centre-backs"], ["fb", "Full-backs"], ["cm_def", "Defensive mids"],
-    ["cm_att", "Attacking mids"], ["winger", "Wingers"], ["st", "Strikers"],
+    ["cb", "CBs"], ["fb", "RBsLBs"], ["cm_def", "CMs - Def"],
+    ["cm_att", "CMs - Att"], ["winger", "RWsLWs"], ["st", "STs"],
     ["teams", "Teams"]
   ];
   let currentPos = "cb";
@@ -352,6 +405,56 @@
     });
   }
 
+  // League multi-select: an empty selection means "all leagues"
+  const selectedLeagues = new Set();
+
+  function setupLeaguePicker(leagues) {
+    const wrap = document.getElementById("leagueMulti");
+    const list = document.getElementById("leagueList");
+    const btn = document.getElementById("leagueBtn");
+    list.innerHTML = leagues.map(l =>
+      `<label><input type="checkbox" value="${escapeHTML(l)}"> ${escapeHTML(l)}</label>`).join("");
+
+    const updateButton = () => {
+      const n = selectedLeagues.size;
+      btn.textContent = n === 0 ? "All leagues" : n === 1 ? [...selectedLeagues][0] : `${n} leagues`;
+    };
+    const sync = () => {
+      list.querySelectorAll("input").forEach(cb => { cb.checked = selectedLeagues.has(cb.value); });
+      updateButton();
+      applyFilters();
+    };
+
+    btn.addEventListener("click", () => {
+      wrap.classList.toggle("open");
+      if (wrap.classList.contains("open")) document.getElementById("leagueSearch").focus();
+    });
+    document.addEventListener("click", e => { if (!wrap.contains(e.target)) wrap.classList.remove("open"); });
+
+    list.addEventListener("change", e => {
+      if (e.target.checked) selectedLeagues.add(e.target.value);
+      else selectedLeagues.delete(e.target.value);
+      updateButton();
+      applyFilters();
+    });
+    document.getElementById("leagueSearch").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      list.querySelectorAll("label").forEach(l => {
+        l.style.display = l.textContent.toLowerCase().includes(q) ? "" : "none";
+      });
+    });
+    document.getElementById("leagueAll").addEventListener("click", () => {
+      list.querySelectorAll("label").forEach(l => {
+        if (l.style.display !== "none") selectedLeagues.add(l.querySelector("input").value);
+      });
+      sync();
+    });
+    document.getElementById("leagueClear").addEventListener("click", () => {
+      selectedLeagues.clear();
+      sync();
+    });
+  }
+
   function fillSelect(id, values, labelFn) {
     const select = document.getElementById(id);
     values.forEach(v => {
@@ -364,14 +467,15 @@
 
   function applyFilters() {
     const q = document.getElementById("search").value.trim().toLowerCase();
-    const league = document.getElementById("league").value;
+    const minAge = Number(document.getElementById("minAge").value) || null;
     const maxAge = Number(document.getElementById("maxAge").value) || null;
     const minMins = Number(document.getElementById("minMins").value) || 0;
 
     filtered = players.filter(p =>
       (!q || p.player.toLowerCase().includes(q) || p.team.toLowerCase().includes(q)) &&
       p.position === currentPos &&
-      (!league || p.league === league) &&
+      (selectedLeagues.size === 0 || selectedLeagues.has(p.league)) &&
+      (!minAge || (p.age !== null && p.age >= minAge)) &&
       (!maxAge || (p.age !== null && p.age <= maxAge)) &&
       (p.mp === null || p.mp >= minMins)
     );
@@ -551,7 +655,7 @@
       });
     });
 
-    leagues.forEach(list => list.sort((a, b) => b.total - a.total));
+    leagues.forEach(list => list.sort((a, b) => b.total / b.n - a.total / a.n));
     return [...leagues.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }
 
@@ -611,7 +715,7 @@
     const tabs = document.getElementById("tabs");
     POSITIONS.forEach(([key, label]) => {
       const btn = document.createElement("button");
-      btn.className = "tab" + (key === currentPos ? " active" : "");
+      btn.className = "tab" + (key === "teams" ? " teams-tab" : "") + (key === currentPos ? " active" : "");
       btn.textContent = label;
       btn.addEventListener("click", () => {
         currentPos = key;
@@ -623,9 +727,9 @@
     });
 
     renderTeams();
-    fillSelect("league", [...new Set(players.map(p => p.league))].sort());
+    setupLeaguePicker([...new Set(players.map(p => p.league))].sort());
 
-    ["search", "league", "maxAge", "minMins"].forEach(id =>
+    ["search", "minAge", "maxAge", "minMins"].forEach(id =>
       document.getElementById(id).addEventListener("input", applyFilters));
     document.getElementById("prev").addEventListener("click", () => { page--; render(); window.scrollTo(0, 0); });
     document.getElementById("next").addEventListener("click", () => { page++; render(); window.scrollTo(0, 0); });
