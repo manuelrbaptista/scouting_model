@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Player Ratings</title>
+<title>How close is any footballer to being a perfect player?</title>
 <style>
   @import url("https://cdn.jsdelivr.net/npm/@fontsource/cascadia-mono@5/index.css");
   @import url("https://cdn.jsdelivr.net/npm/@fontsource/cascadia-mono@5/700.css");
@@ -49,8 +49,8 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
   .header-inner { max-width: 1200px; margin: 0 auto; padding: 20px 32px 18px; }
-  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; }
-  .subtitle { margin: 0; font-size: 14px; font-weight: 600; color: #cdc3ee; }
+  h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: 0.2px; }
+  .subtitle { margin: 0; max-width: 900px; font-size: 14px; font-weight: 500; line-height: 1.5; color: #cdc3ee; }
 
   /* Position tabs (in the sidebar) */
   .tabs { display: flex; flex-direction: column; }
@@ -67,7 +67,7 @@
 
   .filters {
     display: grid;
-    grid-template-columns: 2fr 1.3fr 1fr 1fr;
+    grid-template-columns: 2fr 1.3fr 1fr;
     gap: 12px;
     background: var(--panel);
     border-radius: 6px;
@@ -143,6 +143,7 @@
   }
   th:hover { color: var(--text); }
   th.has-tip { position: sticky; }
+  th sup { font-size: 0.75em; line-height: 0; margin-left: 1px; }
   th.has-tip:hover::after {
     content: attr(data-tip);
     position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
@@ -246,6 +247,7 @@
   .stat.main .value { color: var(--bar); }
   .radar { display: block; width: 100%; height: auto; }
   .radar text { font-family: var(--mono); }
+  .profile-note { margin: 4px 0 0; text-align: center; font-family: var(--mono); font-size: 12px; color: var(--muted); font-style: italic; }
 
   @media (max-width: 800px) {
     .layout { flex-direction: column; }
@@ -275,6 +277,7 @@
     <div class="profile-meta" id="profile-meta"></div>
     <div class="profile-stats" id="profile-stats"></div>
     <div id="profile-radar"></div>
+    <p class="profile-note">These numbers have no league coefficient applied</p>
   </div>
 </div>
 
@@ -285,8 +288,8 @@
 <div class="content">
 <header>
   <div class="header-inner">
-    <h1>Player Ratings</h1>
-    <p class="subtitle">Position-weighted KPI ratings adjusted by league coefficient</p>
+    <h1>How close is any footballer to being a perfect player?</h1>
+    <p class="subtitle">Player ratings calculated by weighting their position's relevant KPIs in a 20-80 baseball-inspired scale, adding a bonus for minutes played and applying a league coefficient based on how strong the average team is in the league the player data was taken from</p>
   </div>
 </header>
 
@@ -317,10 +320,6 @@
         <input id="maxAge" type="number" min="15" max="45" placeholder="Max">
       </div>
     </div>
-    <div>
-      <label for="minMins">Min minutes</label>
-      <input id="minMins" type="number" min="0" step="100" placeholder="0">
-    </div>
   </div>
 
   <div class="meta">
@@ -333,14 +332,14 @@
       <thead>
         <tr>
           <th class="rank">#</th>
-          <th data-key="player">Player</th>
-          <th data-key="team">Team</th>
-          <th data-key="league">League</th>
-          <th data-key="age" class="num">Age</th>
-          <th data-key="mp" class="num">Minutes</th>
-          <th data-key="mv" class="num has-tip" data-tip="Values missing/wrong comes from a Wyscout deficiency">Value*</th>
-          <th data-key="foot">Foot</th>
-          <th data-key="rating" class="num sorted">Rating ▼</th>
+          <th data-key="player">Player<span class="arrow"></span></th>
+          <th data-key="team">Team<span class="arrow"></span></th>
+          <th data-key="league">League<span class="arrow"></span></th>
+          <th data-key="age" class="num">Age<span class="arrow"></span></th>
+          <th data-key="mp" class="num">Minutes<span class="arrow"></span></th>
+          <th data-key="mv" class="num has-tip" data-tip="Values missing/wrong comes from a Wyscout deficiency">Value<sup>*</sup><span class="arrow"></span></th>
+          <th data-key="foot">Foot<span class="arrow"></span></th>
+          <th data-key="rating" class="num sorted">Rating<span class="arrow"> ▼</span></th>
         </tr>
       </thead>
       <tbody id="rows"><tr><td colspan="9" class="status">Loading data...</td></tr></tbody>
@@ -497,15 +496,13 @@
     const q = document.getElementById("search").value.trim().toLowerCase();
     const minAge = Number(document.getElementById("minAge").value) || null;
     const maxAge = Number(document.getElementById("maxAge").value) || null;
-    const minMins = Number(document.getElementById("minMins").value) || 0;
 
     filtered = players.filter(p =>
       (!q || p.player.toLowerCase().includes(q) || p.team.toLowerCase().includes(q)) &&
       p.position === currentPos &&
       (selectedLeagues.size === 0 || selectedLeagues.has(p.league)) &&
       (!minAge || (p.age !== null && p.age >= minAge)) &&
-      (!maxAge || (p.age !== null && p.age <= maxAge)) &&
-      (p.mp === null || p.mp >= minMins)
+      (!maxAge || (p.age !== null && p.age <= maxAge))
     );
     sortData();
     page = 0;
@@ -726,10 +723,10 @@
         else { sortKey = key; sortDir = NUMERIC.includes(key) ? -1 : 1; }
         document.querySelectorAll("th[data-key]").forEach(h => {
           h.classList.remove("sorted");
-          h.textContent = h.textContent.replace(/ [▲▼]$/, "");
+          h.querySelector(".arrow").textContent = "";
         });
         th.classList.add("sorted");
-        th.textContent += sortDir === -1 ? " ▼" : " ▲";
+        th.querySelector(".arrow").textContent = sortDir === -1 ? " ▼" : " ▲";
         sortData();
         page = 0;
         render();
@@ -770,7 +767,7 @@
     renderTeams();
     setupLeaguePicker([...new Set(players.map(p => p.league))].sort());
 
-    ["search", "minAge", "maxAge", "minMins"].forEach(id =>
+    ["search", "minAge", "maxAge"].forEach(id =>
       document.getElementById(id).addEventListener("input", applyFilters));
     document.getElementById("prev").addEventListener("click", () => { page--; render(); window.scrollTo(0, 0); });
     document.getElementById("next").addEventListener("click", () => { page++; render(); window.scrollTo(0, 0); });
