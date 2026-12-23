@@ -11,6 +11,9 @@
   :root {
     --page: #23282d;
     --bar: #f2d230;
+    --purple: #2d1c58;
+    --purple-dark: #1f1342;
+    --purple-light: #3b2675;
     --bar-text: #1d1d1b;
     --panel: #3b5566;
     --panel-dark: #2f4654;
@@ -28,32 +31,37 @@
     color: var(--text);
   }
 
-  /* Bright header bar */
-  header {
-    background: var(--bar);
-    color: var(--bar-text);
-    border-bottom: 3px solid #d9b91a;
+  /* Layout: purple sidebar on the left, content on the right */
+  .layout { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: linear-gradient(180deg, var(--purple) 0%, var(--purple-dark) 100%);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 16px 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
   }
-  .header-inner { max-width: 1200px; margin: 0 auto; padding: 18px 32px 12px; }
-  .header-sep { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-  .header-sep hr { margin: 0; border: none; border-top: 1px solid rgba(29, 29, 27, 0.25); }
-  .tabs { margin-top: 4px; }
-  h1 { margin: 0 0 2px; font-size: 24px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; }
-  .subtitle { margin: 0; font-size: 14px; font-weight: 600; opacity: 0.8; }
+  .content { flex: 1; min-width: 0; }
 
-  /* Position tabs (inside the yellow bar) */
-  .tabs { max-width: 1200px; margin: 0 auto; padding: 0 32px; display: flex; gap: 4px; overflow-x: auto; }
+  /* Purple header bar */
+  header {
+    background: linear-gradient(90deg, var(--purple-light) 0%, var(--purple) 100%);
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .header-inner { max-width: 1200px; margin: 0 auto; padding: 20px 32px 18px; }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; }
+  .subtitle { margin: 0; font-size: 14px; font-weight: 600; color: #cdc3ee; }
+
+  /* Position tabs (in the sidebar) */
+  .tabs { display: flex; flex-direction: column; }
   .tab {
-    background: none; border: none; cursor: pointer;
-    padding: 10px 14px 9px; font-size: 14px; font-weight: 700; color: var(--bar-text); opacity: 0.6;
-    border-bottom: 3px solid transparent; white-space: nowrap;
+    background: none; border: none; cursor: pointer; text-align: left;
+    padding: 12px 22px; font-size: 15px; font-weight: 600; color: #fff; opacity: 0.72;
+    border-left: 3px solid transparent; white-space: nowrap; font-family: inherit;
   }
-  .tab:hover { opacity: 0.9; }
-  .tab.active { opacity: 1; border-bottom-color: var(--bar-text); }
-  .tab.teams-tab {
-    margin-left: 12px; padding-left: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px;
-    border-left: 2px solid rgba(29, 29, 27, 0.3);
-  }
+  .tab:hover { opacity: 1; background: rgba(255, 255, 255, 0.05); }
+  .tab.active { opacity: 1; background: rgba(255, 255, 255, 0.1); border-left-color: var(--bar); }
+  .sidebar-sep { margin: 10px 18px; border: none; border-top: 1px solid rgba(255, 255, 255, 0.14); }
 
   main { max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px; }
 
@@ -134,6 +142,15 @@
     cursor: pointer; user-select: none;
   }
   th:hover { color: var(--text); }
+  th.has-tip { position: sticky; }
+  th.has-tip:hover::after {
+    content: attr(data-tip);
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
+    width: 220px; white-space: normal; text-align: left; text-transform: none; letter-spacing: 0;
+    background: var(--purple-dark); color: #fff; border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 4px; padding: 8px 10px; font-size: 12px; font-weight: 400; line-height: 1.4;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); pointer-events: none;
+  }
   th.sorted { color: var(--bar); }
   td { border-bottom: 1px solid var(--line); color: var(--text); }
   tr:last-child td { border-bottom: none; }
@@ -231,7 +248,13 @@
   .radar text { font-family: var(--mono); }
 
   @media (max-width: 800px) {
-    .header-inner, main, .tabs, .header-sep { padding-left: 16px; padding-right: 16px; }
+    .layout { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; padding: 0; }
+    .tabs { flex-direction: row; overflow-x: auto; }
+    .tab { border-left: none; border-bottom: 3px solid transparent; padding: 12px 14px; }
+    .tab.active { border-bottom-color: var(--bar); }
+    .sidebar-sep { border-top: none; border-left: 1px solid rgba(255, 255, 255, 0.2); margin: 10px 4px; }
+    .header-inner, main { padding-left: 16px; padding-right: 16px; }
     .filters { grid-template-columns: 1fr 1fr; }
     .filters .search { grid-column: 1 / -1; }
   }
@@ -255,13 +278,16 @@
   </div>
 </div>
 
+<div class="layout">
+<aside class="sidebar">
+  <nav class="tabs" id="tabs"></nav>
+</aside>
+<div class="content">
 <header>
   <div class="header-inner">
     <h1>Player Ratings</h1>
     <p class="subtitle">Position-weighted KPI ratings adjusted by league coefficient</p>
   </div>
-  <div class="header-sep"><hr></div>
-  <nav class="tabs" id="tabs"></nav>
 </header>
 
 <main>
@@ -312,7 +338,7 @@
           <th data-key="league">League</th>
           <th data-key="age" class="num">Age</th>
           <th data-key="mp" class="num">Minutes</th>
-          <th data-key="mv" class="num">Value</th>
+          <th data-key="mv" class="num has-tip" data-tip="Values missing/wrong comes from a Wyscout deficiency">Value*</th>
           <th data-key="foot">Foot</th>
           <th data-key="rating" class="num sorted">Rating ▼</th>
         </tr>
@@ -336,6 +362,8 @@
     <div id="leagues"></div>
   </div>
 </main>
+</div>
+</div>
 
 <script>
   const DATA_FILE = "player_ratings.csv";
@@ -593,26 +621,23 @@
     document.getElementById("teamsView").classList.toggle("hidden-view", view !== "teams");
   }
 
-  // Groups players by their current team. A team's league is the league most of its
-  // players come from, so transferred players follow their new club. Team names that
-  // belong to different clubs in different countries (e.g. Liverpool in England and in
-  // Uruguay) are split by country.
-  const HOME_MIN = 5; // players needed for a country to count as a club's home
+  // Groups players by their current team (same team name = same team). Every player
+  // of a team is then placed in the league most of that team's players come from,
+  // so players whose data is from another league count for their current club.
+  // Exception: when the same name has a big group (6+ players) in leagues from
+  // different countries, they are different clubs (e.g. Liverpool in England and
+  // in Uruguay), so they are split and labelled with the country.
+  const MIN_PLAYERS = 6; // teams with fewer players are left out of the Teams tab
   const country = league => String(league).split(" ")[0];
 
-  function pickBest(entries) {
-    return entries.sort((a, b) => b[1].n - a[1].n || b[1].mins - a[1].mins)[0][0];
-  }
-
-  function tally(list, keyFn) {
+  function tally(list) {
     const m = new Map();
     list.forEach(p => {
-      const k = keyFn(p);
-      const v = m.get(k) || { n: 0, mins: 0 };
+      const v = m.get(p.league) || { n: 0, mins: 0 };
       v.n += 1; v.mins += p.mp || 0;
-      m.set(k, v);
+      m.set(p.league, v);
     });
-    return m;
+    return [...m.entries()].sort((a, b) => b[1].n - a[1].n || b[1].mins - a[1].mins);
   }
 
   function buildTeams() {
@@ -628,6 +653,7 @@
 
     const leagues = new Map();
     const addClub = (league, team, list) => {
+      if (list.length < MIN_PLAYERS) return;
       const total = list.reduce((sum, p) => sum + p.rating, 0);
       if (!leagues.has(league)) leagues.set(league, []);
       leagues.get(league).push({ team, total, n: list.length });
@@ -635,24 +661,34 @@
 
     teams.forEach((squad, team) => {
       const list = [...squad.values()];
-      const byCountry = tally(list, p => country(p.league));
-      let homes = [...byCountry.entries()].filter(([, v]) => v.n >= HOME_MIN).map(([c]) => c);
-      if (homes.length === 0) homes = [pickBest([...byCountry.entries()])];
+      const counts = tally(list);
 
-      // Split the squad between home countries. Transferred players join the home club
-      // with the highest average rating (the bigger club is the likelier buyer).
-      const clubs = new Map(homes.map(c => [c, []]));
-      list.forEach(p => { if (homes.includes(country(p.league))) clubs.get(country(p.league)).push(p); });
-      const avg = c => clubs.get(c).reduce((s, p) => s + p.rating, 0) / Math.max(1, clubs.get(c).length);
-      const strongest = homes.slice().sort((x, y) => avg(y) - avg(x))[0];
-      list.forEach(p => { if (!homes.includes(country(p.league))) clubs.get(strongest).push(p); });
-
-      clubs.forEach((members, c) => {
-        const local = members.filter(p => country(p.league) === c);
-        const league = pickBest([...tally(local, p => p.league).entries()]);
-        const name = homes.length > 1 ? `${team} (${c})` : team;
-        addClub(league, name, members);
+      // Leagues with a big group of this team's players, one per country
+      const homes = new Map();
+      counts.forEach(([league, v]) => {
+        if (v.n >= MIN_PLAYERS && !homes.has(country(league))) homes.set(country(league), league);
       });
+
+      if (homes.size <= 1) {
+        // Normal case: the whole team goes to its most common league
+        addClub(counts[0][0], team, list);
+        return;
+      }
+
+      // Same name, different clubs: split by country. A player whose data is from
+      // another country (a transfer) joins the club whose average rating is closest
+      // to his own rating, measured on each club's players from its own country.
+      const clubs = new Map([...homes.keys()].map(c => [c, []]));
+      list.forEach(p => { if (clubs.has(country(p.league))) clubs.get(country(p.league)).push(p); });
+      const homeAvg = new Map([...clubs.entries()].map(([c, members]) =>
+        [c, members.reduce((sum, p) => sum + p.rating, 0) / members.length]));
+      list.forEach(p => {
+        if (clubs.has(country(p.league))) return;
+        const closest = [...homeAvg.entries()]
+          .sort((x, y) => Math.abs(x[1] - p.rating) - Math.abs(y[1] - p.rating))[0][0];
+        clubs.get(closest).push(p);
+      });
+      clubs.forEach((members, c) => addClub(homes.get(c), `${team} (${c})`, members));
     });
 
     leagues.forEach(list => list.sort((a, b) => b.total / b.n - a.total / a.n));
@@ -715,7 +751,12 @@
     const tabs = document.getElementById("tabs");
     POSITIONS.forEach(([key, label]) => {
       const btn = document.createElement("button");
-      btn.className = "tab" + (key === "teams" ? " teams-tab" : "") + (key === currentPos ? " active" : "");
+      if (key === "teams") {
+        const sep = document.createElement("hr");
+        sep.className = "sidebar-sep";
+        tabs.appendChild(sep);
+      }
+      btn.className = "tab" + (key === currentPos ? " active" : "");
       btn.textContent = label;
       btn.addEventListener("click", () => {
         currentPos = key;
