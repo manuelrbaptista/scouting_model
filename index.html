@@ -11,9 +11,9 @@
   :root {
     --page: #23282d;
     --bar: #f2d230;
-    --purple: #7b1fa2;
-    --purple-dark: #5c1680;
-    --purple-light: #8e2bb8;
+    --purple: #2f0a4a;
+    --purple-dark: #220638;
+    --purple-light: #40105f;
     --bar-text: #1d1d1b;
     --panel: #3b5566;
     --panel-dark: #2f4654;
@@ -50,7 +50,7 @@
   }
   .header-inner { max-width: 1200px; margin: 0 auto; padding: 20px 32px 18px; }
   h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; letter-spacing: 0.2px; }
-  .subtitle { margin: 0; max-width: 900px; font-size: 14px; font-weight: 500; line-height: 1.5; color: #f0dcf7; }
+  .subtitle { margin: 0; max-width: 900px; font-size: 14px; font-weight: 500; line-height: 1.5; color: #d9c4e8; }
 
   /* Position tabs (in the sidebar) */
   .tabs { display: flex; flex-direction: column; }
@@ -144,6 +144,7 @@
   th:hover { color: var(--text); }
   th.has-tip { position: sticky; }
   .no-foot .col-foot { display: none; }
+  .season-note { color: #7f8c96; }
   th sup { font-size: 0.75em; line-height: 0; margin-left: 1px; }
   th.has-tip:hover::after {
     content: attr(data-tip);
@@ -324,7 +325,7 @@
   </div>
 
   <div class="meta">
-    <span id="count"></span>
+    <span><span id="count"></span><span class="season-note"> · Data from the 2025/26 season (winter leagues) and the 2026 season (summer leagues)</span></span>
     <span>Click a column header to sort</span>
   </div>
 
