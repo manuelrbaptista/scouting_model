@@ -62,6 +62,8 @@
   .tab:hover { opacity: 1; background: rgba(255, 255, 255, 0.05); }
   .tab.active { opacity: 1; background: rgba(255, 255, 255, 0.1); border-left-color: var(--bar); }
   .sidebar-sep { margin: 10px 18px; border: none; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+  .tab-group { padding: 16px 22px 6px; font-size: 15px; font-weight: 800; color: #fff; white-space: nowrap; }
+  .tabs .tab { padding-left: 38px; font-size: 14px; }
 
   main { max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px; }
 
@@ -411,6 +413,8 @@
     .tab { border-left: none; border-bottom: 3px solid transparent; padding: 12px 14px; }
     .tab.active { border-bottom-color: var(--bar); }
     .sidebar-sep { border-top: none; border-left: 1px solid rgba(255, 255, 255, 0.2); margin: 10px 4px; }
+    .tab-group { padding: 14px 8px 0 14px; font-size: 13px; color: var(--bar); }
+    .tabs .tab { padding-left: 14px; }
     .header-inner, main { padding-left: 16px; padding-right: 16px; }
     .filters { grid-template-columns: 1fr 1fr; }
     .filters .search { grid-column: 1 / -1; }
@@ -459,8 +463,8 @@
 <div class="content">
 <header>
   <div class="header-inner">
-    <h1>How close is any footballer to being the perfect player?</h1>
-    <p class="subtitle">Player ratings calculated by weighting their position's relevant KPIs in a 20-80 baseball-inspired scale, adding a bonus for minutes played and applying a league coefficient based on how strong the average team is in the league the player data was taken from</p>
+    <h1 id="pageTitle">How close is any footballer to being the perfect player?</h1>
+    <p class="subtitle" id="pageSubtitle">Player ratings calculated by weighting their position's relevant KPIs in a 20-80 baseball-inspired scale, adding a bonus for minutes played and applying a league coefficient based on how strong the average team is in the league the player data was taken from</p>
   </div>
 </header>
 
@@ -1459,6 +1463,30 @@
     pitch.dataset.drawn = "1";
   }
 
+  // Header text: the model tabs share one, every widget has its own
+  const MODEL_HEADER = [
+    "How close is any footballer to being the perfect player?",
+    "Player ratings calculated by weighting their position's relevant KPIs in a 20-80 baseball-inspired scale, adding a bonus for minutes played and applying a league coefficient based on how strong the average team is in the league the player data was taken from"
+  ];
+  const WIDGET_HEADERS = {
+    teams: ["Which squads are the strongest in each league?",
+            "Every team's total and average player rating, grouped by league and ranked by average. Players count for the club they currently play for, and teams with fewer than 6 rated players are left out"],
+    dream: ["Who makes each league's Dream XI?",
+            "The best-rated outfield players of every league in a 4-3-3: 2 CBs, 2 RBsLBs, 3 CMs, 2 RWsLWs and 1 ST. There's no goalkeeper because there's no goalkeeper model"],
+    wonder: ["Who are the hidden gems outside Europe's top leagues?",
+             "Players aged 21 or younger who play outside the eight leagues where most scouts are already looking, ranked by the model's rating"],
+    compare: ["How do players stack up against each other?",
+              "Pick up to 10 players and compare their category scores, side by side or overlapping on the same spider chart"],
+    finder: ["What kind of player are you looking for?",
+             "Choose a position and set the range you want for each of its categories to find the players that fit the profile"]
+  };
+  function setHeader(key) {
+    const [title, sub] = WIDGET_HEADERS[key] || MODEL_HEADER;
+    document.getElementById("pageTitle").textContent = title;
+    document.getElementById("pageSubtitle").textContent = sub;
+    document.title = title;
+  }
+
   // Switching tab forgets sorting, page, opened leagues and chosen players, and goes
   // back to the top of the page. The player filters (search, leagues, age, position)
   // are kept, so they carry over between the player tabs.
@@ -1523,15 +1551,22 @@
     const tabs = document.getElementById("tabs");
     POSITIONS.forEach(([key, label]) => {
       const btn = document.createElement("button");
-      if (key === "teams") {
-        const sep = document.createElement("hr");
-        sep.className = "sidebar-sep";
-        tabs.appendChild(sep);
+      if (key === "cb" || key === "teams") {
+        if (key === "teams") {
+          const sep = document.createElement("hr");
+          sep.className = "sidebar-sep";
+          tabs.appendChild(sep);
+        }
+        const group = document.createElement("div");
+        group.className = "tab-group";
+        group.textContent = key === "cb" ? "The Model" : "Widgets";
+        tabs.appendChild(group);
       }
       btn.className = "tab" + (key === currentPos ? " active" : "");
       btn.textContent = label;
       btn.addEventListener("click", () => {
         resetTabs();
+        setHeader(key);
         currentPos = key;
         tabs.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
         const own = ["teams", "dream", "compare", "finder"].includes(key);
