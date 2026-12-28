@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How close is any footballer to being a perfect player?</title>
+<title>How close is any footballer to being the perfect player?</title>
 <style>
   @import url("https://cdn.jsdelivr.net/npm/@fontsource/cascadia-mono@5/index.css");
   @import url("https://cdn.jsdelivr.net/npm/@fontsource/cascadia-mono@5/700.css");
@@ -356,6 +356,35 @@
   .cmp-overlap th { cursor: default; }
   .cmp-overlap td.player { cursor: pointer; white-space: nowrap; }
   .cmp-overlap .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+  /* Player profile finder */
+  .filters.pf-panel { grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
+  .pf-reset {
+    margin-top: 10px; width: 100%; padding: 8px; font-size: 12px; background: var(--panel-dark); color: var(--text); border: 1px solid var(--line);
+    font-family: var(--mono); text-transform: none; letter-spacing: 0;
+  }
+  .pf-sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 22px; }
+  .pf-slider .top { display: flex; justify-content: space-between; }
+  .pf-slider .rng { color: var(--bar); font-family: var(--mono); font-size: 12px; font-weight: 700; }
+  .dual { position: relative; height: 22px; }
+  .dual .track { position: absolute; left: 0; right: 0; top: 9px; height: 4px; border-radius: 2px; background: var(--panel-dark); }
+  .dual .fill { position: absolute; top: 9px; height: 4px; border-radius: 2px; background: var(--bar); }
+  .filters .dual input[type=range] {
+    position: absolute; left: 0; top: 0; width: 100%; height: 22px; margin: 0; padding: 0;
+    background: none; border: none; pointer-events: none; -webkit-appearance: none; appearance: none;
+  }
+  .dual input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; pointer-events: auto; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--bar); border: 2px solid var(--purple-dark); cursor: pointer;
+  }
+  .dual input[type=range]::-moz-range-thumb {
+    pointer-events: auto; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bar); border: 2px solid var(--purple-dark); cursor: pointer;
+  }
+  .dual input[type=range]::-moz-range-track { background: none; }
+  #pfTable td.cat { color: var(--muted); }
+  #pfTable td.cat.on { color: #fff; font-weight: 700; }
+  .empty-row { text-align: center; color: var(--muted); padding: 30px; }
+  @media (max-width: 800px) { .filters.pf-panel { grid-template-columns: 1fr; } }
   .cmp-note { color: var(--muted); font-family: var(--mono); font-size: 11px; margin: 0 4px 12px; }
   @media (max-width: 800px) {
     .filters.cmp-pickers, .cmp-grid { grid-template-columns: 1fr; }
@@ -524,6 +553,32 @@
     <div id="dreamLeagues"></div>
   </div>
 
+  <div id="pfView" class="hidden-view">
+    <div class="filters pf-panel">
+      <div class="pf-pos">
+        <label for="pfPos">Position</label>
+        <select id="pfPos"></select>
+        <button id="pfReset" class="pf-reset">Reset sliders</button>
+      </div>
+      <div id="pfSliders" class="pf-sliders"></div>
+    </div>
+    <div class="meta">
+      <span><span id="pfCount"></span><span class="season-note"> · Category numbers have no league coefficient applied</span></span>
+      <span>Click a column header to sort</span>
+    </div>
+    <div class="table-wrap">
+      <table id="pfTable">
+        <thead id="pfHead"></thead>
+        <tbody id="pfRows"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button id="pfPrev">Previous</button>
+      <span id="pfPage"></span>
+      <button id="pfNext">Next</button>
+    </div>
+  </div>
+
   <div id="cmpView" class="hidden-view">
     <div class="filters cmp-pickers">
       <div class="cmp-search">
@@ -566,7 +621,8 @@
     ["teams", "Teams"],
     ["dream", "Dream XI"],
     ["wonder", "Obscure Wonderkids"],
-    ["compare", "Player Comparison"]
+    ["compare", "Player Comparison"],
+    ["finder", "Player Profile"]
   ];
   let currentPos = "cb";
   const CATEGORIES = {
@@ -697,7 +753,8 @@
 
     filtered = players.filter(p =>
       (!q || p.player.toLowerCase().includes(q) || p.team.toLowerCase().includes(q)) &&
-      (wonder ? isWonderkid(p) && (!pos || p.position === pos) : p.position === currentPos) &&
+      // A name/team search looks through every position, not just this tab's
+      (wonder ? isWonderkid(p) && (!pos || p.position === pos) : (q || p.position === currentPos)) &&
       (selectedLeagues.size === 0 || selectedLeagues.has(p.league)) &&
       (!minAge || (p.age !== null && p.age >= minAge)) &&
       (!maxAge || (p.age !== null && p.age <= maxAge))
@@ -740,8 +797,9 @@
 
   function render() {
     const wonder = currentPos === "wonder";
-    document.getElementById("playersTable").classList.toggle("no-foot", NO_FOOT.includes(currentPos));
-    document.getElementById("playersTable").classList.toggle("show-pos", wonder);
+    const searching = document.getElementById("search").value.trim() !== "";
+    document.getElementById("playersTable").classList.toggle("no-foot", NO_FOOT.includes(currentPos) && !searching);
+    document.getElementById("playersTable").classList.toggle("show-pos", wonder || searching);
     document.getElementById("filters").classList.toggle("with-pos", wonder);
     document.getElementById("seasonNote").textContent = wonder ? WONDER_NOTE : SEASON_NOTE;
     const tbody = document.getElementById("rows");
@@ -833,6 +891,121 @@
     document.getElementById("profile-radar").innerHTML = radarSVG(cats, cats.map(k => p[k]));
     document.getElementById("profile").classList.remove("hidden");
     document.body.classList.add("modal-open");
+  }
+
+  // ---------- Player profile finder ----------
+  // Pick a position, then keep only players whose category scores are inside each range
+  const PF_POSITIONS = POSITIONS.slice(0, 6);
+  let pfRanges = {};          // category -> [min, max]
+  let pfSortKey = "rating", pfSortDir = -1, pfPage = 0, pfList = [];
+
+  function setupFinder() {
+    const sel = document.getElementById("pfPos");
+    sel.innerHTML = PF_POSITIONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
+    sel.addEventListener("change", () => { pfSortKey = "rating"; pfSortDir = -1; buildSliders(); });
+    document.getElementById("pfReset").addEventListener("click", buildSliders);
+    document.getElementById("pfPrev").addEventListener("click", () => { pfPage--; renderFinderRows(); window.scrollTo(0, 0); });
+    document.getElementById("pfNext").addEventListener("click", () => { pfPage++; renderFinderRows(); window.scrollTo(0, 0); });
+    document.getElementById("pfHead").addEventListener("click", e => {
+      const th = e.target.closest("th[data-k]");
+      if (!th) return;
+      const k = th.dataset.k;
+      if (pfSortKey === k) pfSortDir *= -1;
+      else { pfSortKey = k; pfSortDir = ["player", "team", "league"].includes(k) ? 1 : -1; }
+      applyFinder();
+    });
+    document.getElementById("pfRows").addEventListener("click", e => {
+      const tr = e.target.closest("tr[data-i]");
+      if (tr) openProfile(pfList[Number(tr.dataset.i)]);
+    });
+    buildSliders();
+  }
+
+  function resetFinder() {
+    document.getElementById("pfPos").value = PF_POSITIONS[0][0];
+    pfSortKey = "rating"; pfSortDir = -1;
+    buildSliders();
+  }
+
+  function buildSliders() {
+    const cats = CATEGORIES[document.getElementById("pfPos").value];
+    pfRanges = Object.fromEntries(cats.map(k => [k, [0, 10]]));
+    const box = document.getElementById("pfSliders");
+    box.innerHTML = cats.map(k => `
+      <div class="pf-slider" data-k="${k}">
+        <div class="top"><label>${CATEGORY_LABELS[k]}</label><span class="rng">0.0 – 10.0</span></div>
+        <div class="dual">
+          <div class="track"></div><div class="fill"></div>
+          <input type="range" min="0" max="10" step="0.1" value="0" class="lo" aria-label="${CATEGORY_LABELS[k]} minimum">
+          <input type="range" min="0" max="10" step="0.1" value="10" class="hi" aria-label="${CATEGORY_LABELS[k]} maximum">
+        </div>
+      </div>`).join("");
+    box.querySelectorAll(".pf-slider").forEach(el => {
+      const lo = el.querySelector(".lo"), hi = el.querySelector(".hi");
+      const update = moved => {
+        let a = Number(lo.value), b = Number(hi.value);
+        if (a > b) { if (moved === lo) lo.value = a = b; else hi.value = b = a; }
+        pfRanges[el.dataset.k] = [a, b];
+        el.querySelector(".rng").textContent = `${a.toFixed(1)} – ${b.toFixed(1)}`;
+        const fill = el.querySelector(".fill");
+        fill.style.left = a * 10 + "%"; fill.style.width = (b - a) * 10 + "%";
+        // keep the low thumb reachable when both sit at the top
+        lo.style.zIndex = a > 9.5 ? 3 : 1;
+        applyFinder();
+      };
+      lo.addEventListener("input", () => update(lo));
+      hi.addEventListener("input", () => update(hi));
+      el.querySelector(".fill").style.cssText = "left:0%;width:100%";
+    });
+    applyFinder();
+  }
+
+  function applyFinder() {
+    const pos = document.getElementById("pfPos").value;
+    const cats = CATEGORIES[pos];
+    pfList = players.filter(p => p.position === pos && cats.every(k => {
+      const [a, b] = pfRanges[k];
+      if (a === 0 && b === 10) return true;
+      return p[k] !== null && p[k] >= a && p[k] <= b;
+    }));
+    const k = pfSortKey;
+    pfList.sort((x, y) => {
+      const a = x[k], b = y[k];
+      if (a === null || a === "") return 1;
+      if (b === null || b === "") return -1;
+      return (typeof a === "number" ? a - b : String(a).localeCompare(String(b))) * pfSortDir;
+    });
+    pfPage = 0;
+    const cols = [["player", "Player"], ["team", "Team"], ["league", "League"], ["age", "Age", 1],
+                  ...cats.map(c => [c, CATEGORY_LABELS[c], 1]), ["rating", "Rating", 1]];
+    document.getElementById("pfHead").innerHTML = `<tr><th class="rank">#</th>${cols.map(([c, l, num]) =>
+      `<th data-k="${c}" class="${num ? "num" : ""}${c === k ? " sorted" : ""}">${l}<span class="arrow">${c === k ? (pfSortDir === -1 ? " ▼" : " ▲") : ""}</span></th>`).join("")}</tr>`;
+    document.getElementById("pfCount").textContent = `${pfList.length.toLocaleString()} players`;
+    renderFinderRows();
+  }
+
+  function renderFinderRows() {
+    const cats = CATEGORIES[document.getElementById("pfPos").value];
+    const start = pfPage * PAGE_SIZE;
+    document.getElementById("pfRows").innerHTML = pfList.slice(start, start + PAGE_SIZE).map((p, i) => {
+      return `<tr class="clickable" data-i="${start + i}">
+        <td class="rank">${start + i + 1}</td>
+        <td class="player">${escapeHTML(p.player)}</td>
+        <td>${escapeHTML(p.team || "–")}</td>
+        <td>${escapeHTML(p.league)}</td>
+        <td class="num">${p.age ?? "–"}</td>
+        ${cats.map(c => {
+          const [lo, hi] = pfRanges[c];
+          const on = lo > 0 || hi < 10 || c === pfSortKey;
+          return `<td class="num cat${on ? " on" : ""}">${p[c] === null ? "–" : p[c].toFixed(1)}</td>`;
+        }).join("")}
+        <td class="num rating">${fmt(p.rating, 2)}<span class="bar"><span style="width:${Math.max(0, Math.min(100, (p.rating || 0) * 10))}%"></span></span></td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="${cats.length + 6}" class="empty-row">No players match these ranges</td></tr>`;
+    const pages = Math.max(1, Math.ceil(pfList.length / PAGE_SIZE));
+    document.getElementById("pfPage").textContent = `Page ${pfPage + 1} of ${pages}`;
+    document.getElementById("pfPrev").disabled = pfPage === 0;
+    document.getElementById("pfNext").disabled = pfPage >= pages - 1;
   }
 
   // ---------- Player comparison ----------
@@ -1101,6 +1274,7 @@
     document.getElementById("teamsView").classList.toggle("hidden-view", view !== "teams");
     document.getElementById("dreamView").classList.toggle("hidden-view", view !== "dream");
     document.getElementById("cmpView").classList.toggle("hidden-view", view !== "compare");
+    document.getElementById("pfView").classList.toggle("hidden-view", view !== "finder");
   }
 
   // Groups players by their current team (same team name = same team). Every player
@@ -1285,16 +1459,12 @@
     pitch.dataset.drawn = "1";
   }
 
-  // Switching tab forgets everything done in the previous one: filters, sorting,
-  // page, opened leagues and chosen players, and goes back to the top of the page.
+  // Switching tab forgets sorting, page, opened leagues and chosen players, and goes
+  // back to the top of the page. The player filters (search, leagues, age, position)
+  // are kept, so they carry over between the player tabs.
   function resetTabs() {
-    ["search", "minAge", "maxAge", "posFilter", "leagueSearch", "cmpSearch"].forEach(id => {
-      document.getElementById(id).value = "";
-    });
-    selectedLeagues.clear();
-    document.querySelectorAll("#leagueList input").forEach(cb => { cb.checked = false; });
+    ["leagueSearch", "cmpSearch"].forEach(id => { document.getElementById(id).value = ""; });
     document.querySelectorAll("#leagueList label").forEach(l => { l.style.display = ""; });
-    document.getElementById("leagueBtn").textContent = "All leagues";
     document.getElementById("leagueMulti").classList.remove("open");
 
     sortKey = "rating"; sortDir = -1; page = 0;
@@ -1314,6 +1484,7 @@
     leagueSel.value = eng >= 0 ? eng : 0;
     leagueSel.dispatchEvent(new Event("change"));
     renderCmp();
+    resetFinder();
 
     window.scrollTo(0, 0);
     document.querySelector(".content").scrollTop = 0;
@@ -1363,7 +1534,7 @@
         resetTabs();
         currentPos = key;
         tabs.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
-        const own = ["teams", "dream", "compare"].includes(key);
+        const own = ["teams", "dream", "compare", "finder"].includes(key);
         showView(own ? key : "players");
         if (!own) applyFilters();
       });
@@ -1373,6 +1544,7 @@
     renderTeams();
     renderDream();
     setupComparison();
+    setupFinder();
     setupLeaguePicker([...new Set(players.map(p => p.league))].sort());
 
     document.getElementById("posFilter").addEventListener("change", applyFilters);
