@@ -64,6 +64,7 @@
   .sidebar-sep { margin: 10px 18px; border: none; border-top: 1px solid rgba(255, 255, 255, 0.14); }
   .tab-group { padding: 16px 22px 6px; font-size: 15px; font-weight: 800; color: #fff; white-space: nowrap; }
   .tabs .tab { padding-left: 38px; font-size: 14px; }
+  .tabs .tab.tab-main { padding-left: 22px; font-size: 15px; font-weight: 800; opacity: 1; }
 
   main { max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px; }
 
@@ -358,6 +359,23 @@
   .cmp-overlap th { cursor: default; }
   .cmp-overlap td.player { cursor: pointer; white-space: nowrap; }
   .cmp-overlap .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+  /* Behind the Model: slide viewer */
+  .deck-stage { position: relative; background: #000; border-radius: 6px; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,0.35); aspect-ratio: 16 / 9; }
+  .deck-stage img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .deck-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%;
+    background: rgba(34, 6, 56, 0.75); color: #fff; font-size: 30px; line-height: 1; padding: 0 0 4px; border: none; cursor: pointer;
+  }
+  .deck-nav:hover:not(:disabled) { background: var(--purple-light); }
+  .deck-nav:disabled { opacity: 0.25; cursor: default; }
+  .deck-nav.prev { left: 12px; } .deck-nav.next { right: 12px; }
+  .deck-bar { display: flex; justify-content: space-between; margin: 10px 4px; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .deck-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+  .deck-thumbs img { width: 100%; display: block; border-radius: 3px; cursor: pointer; opacity: 0.55; border: 2px solid transparent; }
+  .deck-thumbs img:hover { opacity: 0.85; }
+  .deck-thumbs img.on { opacity: 1; border-color: var(--bar); }
+  @media (max-width: 800px) { .deck-nav { width: 34px; height: 34px; font-size: 22px; } .deck-bar span:last-child { display: none; } }
+
   /* Player profile finder */
   .filters.pf-panel { grid-template-columns: 220px 1fr; gap: 20px; align-items: start; }
   .pf-reset {
@@ -414,7 +432,7 @@
     .tab.active { border-bottom-color: var(--bar); }
     .sidebar-sep { border-top: none; border-left: 1px solid rgba(255, 255, 255, 0.2); margin: 10px 4px; }
     .tab-group { padding: 14px 8px 0 14px; font-size: 13px; color: var(--bar); }
-    .tabs .tab { padding-left: 14px; }
+    .tabs .tab, .tabs .tab.tab-main { padding-left: 14px; }
     .header-inner, main { padding-left: 16px; padding-right: 16px; }
     .filters { grid-template-columns: 1fr 1fr; }
     .filters .search { grid-column: 1 / -1; }
@@ -557,6 +575,18 @@
     <div id="dreamLeagues"></div>
   </div>
 
+  <div id="behindView" class="hidden-view">
+    <div class="deck">
+      <div class="deck-stage">
+        <button class="deck-nav prev" id="deckPrev" aria-label="Previous slide">‹</button>
+        <img id="deckImg" alt="Slide 1">
+        <button class="deck-nav next" id="deckNext" aria-label="Next slide">›</button>
+      </div>
+      <div class="deck-bar"><span id="deckCount"></span><span>Use the arrows or your keyboard's ← → keys</span></div>
+      <div class="deck-thumbs" id="deckThumbs"></div>
+    </div>
+  </div>
+
   <div id="pfView" class="hidden-view">
     <div class="filters pf-panel">
       <div class="pf-pos">
@@ -626,7 +656,8 @@
     ["dream", "Dream XI"],
     ["wonder", "Obscure Wonderkids"],
     ["compare", "Player Comparison"],
-    ["finder", "Player Profile"]
+    ["finder", "Player Profile"],
+    ["behind", "Behind the Model"]
   ];
   let currentPos = "cb";
   const CATEGORIES = {
@@ -895,6 +926,36 @@
     document.getElementById("profile-radar").innerHTML = radarSVG(cats, cats.map(k => p[k]));
     document.getElementById("profile").classList.remove("hidden");
     document.body.classList.add("modal-open");
+  }
+
+  // ---------- Behind the Model ----------
+  const SLIDE_COUNT = 17;
+  const slideSrc = i => `slides/slide-${String(i + 1).padStart(2, "0")}.jpg`;
+  let slide = 0;
+  function showSlide(i) {
+    slide = Math.max(0, Math.min(SLIDE_COUNT - 1, i));
+    const img = document.getElementById("deckImg");
+    img.src = slideSrc(slide);
+    img.alt = `Slide ${slide + 1}`;
+    document.getElementById("deckCount").textContent = `Slide ${slide + 1} of ${SLIDE_COUNT}`;
+    document.getElementById("deckPrev").disabled = slide === 0;
+    document.getElementById("deckNext").disabled = slide === SLIDE_COUNT - 1;
+    document.querySelectorAll("#deckThumbs img").forEach((t, j) => t.classList.toggle("on", j === slide));
+    if (slide + 1 < SLIDE_COUNT) new Image().src = slideSrc(slide + 1);   // preload the next one
+  }
+  function setupDeck() {
+    document.getElementById("deckThumbs").innerHTML = Array.from({ length: SLIDE_COUNT }, (_, i) =>
+      `<img loading="lazy" src="${slideSrc(i)}" alt="Slide ${i + 1}" data-i="${i}">`).join("");
+    document.getElementById("deckThumbs").addEventListener("click", e => {
+      if (e.target.dataset.i) showSlide(Number(e.target.dataset.i));
+    });
+    document.getElementById("deckPrev").addEventListener("click", () => showSlide(slide - 1));
+    document.getElementById("deckNext").addEventListener("click", () => showSlide(slide + 1));
+    document.addEventListener("keydown", e => {
+      if (currentPos !== "behind" || document.body.classList.contains("modal-open")) return;
+      if (e.key === "ArrowRight") showSlide(slide + 1);
+      if (e.key === "ArrowLeft") showSlide(slide - 1);
+    });
   }
 
   // ---------- Player profile finder ----------
@@ -1279,6 +1340,7 @@
     document.getElementById("dreamView").classList.toggle("hidden-view", view !== "dream");
     document.getElementById("cmpView").classList.toggle("hidden-view", view !== "compare");
     document.getElementById("pfView").classList.toggle("hidden-view", view !== "finder");
+    document.getElementById("behindView").classList.toggle("hidden-view", view !== "behind");
   }
 
   // Groups players by their current team (same team name = same team). Every player
@@ -1477,6 +1539,8 @@
              "Players aged 21 or younger who play outside the eight leagues where most scouts are already looking, ranked by the model's rating"],
     compare: ["How do players stack up against each other?",
               "Pick up to 10 players and compare their category scores, side by side or overlapping on the same spider chart"],
+    behind: ["Behind the Model",
+             "The presentation that explains where the idea came from, how the model is built, what else it can do and where it falls short"],
     finder: ["What kind of player are you looking for?",
              "Choose a position and set the range you want for each of its categories to find the players that fit the profile"]
   };
@@ -1551,6 +1615,11 @@
     const tabs = document.getElementById("tabs");
     POSITIONS.forEach(([key, label]) => {
       const btn = document.createElement("button");
+      if (key === "behind") {
+        const sep = document.createElement("hr");
+        sep.className = "sidebar-sep";
+        tabs.appendChild(sep);
+      }
       if (key === "cb" || key === "teams") {
         if (key === "teams") {
           const sep = document.createElement("hr");
@@ -1562,14 +1631,15 @@
         group.textContent = key === "cb" ? "The Model" : "Widgets";
         tabs.appendChild(group);
       }
-      btn.className = "tab" + (key === currentPos ? " active" : "");
+      btn.className = "tab" + (key === "behind" ? " tab-main" : "") + (key === currentPos ? " active" : "");
       btn.textContent = label;
       btn.addEventListener("click", () => {
         resetTabs();
         setHeader(key);
+        if (key === "behind") showSlide(0);
         currentPos = key;
         tabs.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === btn));
-        const own = ["teams", "dream", "compare", "finder"].includes(key);
+        const own = ["teams", "dream", "compare", "finder", "behind"].includes(key);
         showView(own ? key : "players");
         if (!own) applyFilters();
       });
@@ -1580,6 +1650,7 @@
     renderDream();
     setupComparison();
     setupFinder();
+    setupDeck();
     setupLeaguePicker([...new Set(players.map(p => p.league))].sort());
 
     document.getElementById("posFilter").addEventListener("change", applyFilters);
