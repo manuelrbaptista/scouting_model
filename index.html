@@ -929,8 +929,8 @@
   }
 
   // ---------- Behind the Model ----------
-  const SLIDE_COUNT = 17;
-  const slideSrc = i => `slide-${String(i + 1).padStart(2, "0")}.jpg`;
+  const SLIDE_COUNT = 16;   // slide-02.jpg … slide-17.jpg (slide 1 removed)
+  const slideSrc = i => `slide-${String(i + 2).padStart(2, "0")}.jpg`;
   let slide = 0;
   function showSlide(i) {
     slide = Math.max(0, Math.min(SLIDE_COUNT - 1, i));
