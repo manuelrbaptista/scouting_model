@@ -543,12 +543,13 @@
           <th data-key="league">League<span class="arrow"></span></th>
           <th data-key="age" class="num">Age<span class="arrow"></span></th>
           <th data-key="mp" class="num">Minutes<span class="arrow"></span></th>
-          <th data-key="mv" class="num has-tip" data-tip="Values missing/wrong comes from a Wyscout deficiency">Value<sup>*</sup><span class="arrow"></span></th>
+          <th data-key="mv" class="num has-tip" data-tip="Transfermarkt value. Values missing/wrong comes from a Wyscout deficiency">TM<sup>*</sup><span class="arrow"></span></th>
           <th data-key="foot" class="col-foot">Foot<span class="arrow"></span></th>
           <th data-key="rating" class="num sorted">Rating<span class="arrow"> ▼</span></th>
+          <th data-key="ev" class="num has-tip" data-tip="Expected Value">EV<span class="arrow"></span></th>
         </tr>
       </thead>
-      <tbody id="rows"><tr><td colspan="9" class="status">Loading data...</td></tr></tbody>
+      <tbody id="rows"><tr><td colspan="10" class="status">Loading data...</td></tr></tbody>
     </table>
   </div>
 
@@ -673,7 +674,17 @@
     goal_threat: "Goal Threat", goal_creation: "Goal Creation", link_up: "Link Up",
     duels: "Duels", work_rate: "Work Rate", hold_up: "Hold Up"
   };
-  const NUMERIC = ["age", "mv", "mp", "rating", ...Object.keys(CATEGORY_LABELS)];
+  const NUMERIC = ["age", "mv", "mp", "rating", "ev", ...Object.keys(CATEGORY_LABELS)];
+
+  const TM_TIP = "Transfermarkt value. Values missing/wrong comes from a Wyscout deficiency";
+  const EV_TIP = "Expected Value";
+
+  // EV (expected value, in € millions) from the model's rating and the player's age.
+  // The formula isn't ready yet: put it here once it is. Returning null shows "–".
+  function estimatedValue(rating, age) {
+    if (rating === null || age === null) return null;
+    return null;
+  }
 
   let players = [];
   let filtered = [];
@@ -714,6 +725,7 @@
         const v = r[i];
         o[h] = NUMERIC.includes(h) ? (v === "" || v === undefined ? null : Number(v)) : (v || "");
       });
+      o.ev = estimatedValue(o.rating, o.age);
       return o;
     });
   }
@@ -842,7 +854,7 @@
     const slice = filtered.slice(start, start + PAGE_SIZE);
 
     if (!slice.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="status">No players match these filters.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="10" class="status">No players match these filters.</td></tr>';
     } else {
       tbody.innerHTML = slice.map((p, i) => `
         <tr class="clickable" data-index="${start + i}">
@@ -856,6 +868,7 @@
           <td class="num">${p.mv ? "€" + p.mv + "M" : "–"}</td>
           <td class="col-foot">${p.foot ? escapeHTML(p.foot) : "–"}</td>
           <td class="num rating">${fmt(p.rating, 2)}<span class="bar"><span style="width:${Math.max(0, Math.min(100, (p.rating || 0) * 10))}%"></span></span></td>
+          <td class="num">${p.ev === null ? "–" : "€" + p.ev.toFixed(1) + "M"}</td>
         </tr>`).join("");
     }
 
@@ -920,7 +933,8 @@
       stat("Rating", fmt(p.rating, 2), true) +
       stat("Age", p.age ?? "–") +
       stat("Minutes", p.mp ?? "–") +
-      stat("Value", p.mv ? "€" + p.mv + "M" : "–") +
+      stat("TM<sup>*</sup>", p.mv ? "€" + p.mv + "M" : "–") +
+      stat("EV", p.ev === null ? "–" : "€" + p.ev.toFixed(1) + "M") +
       (p.foot ? stat("Foot", escapeHTML(p.foot)) : "");
     const cats = CATEGORIES[p.position];
     document.getElementById("profile-radar").innerHTML = radarSVG(cats, cats.map(k => p[k]));
@@ -1042,9 +1056,10 @@
     });
     pfPage = 0;
     const cols = [["player", "Player"], ["team", "Team"], ["league", "League"], ["age", "Age", 1],
-                  ...cats.map(c => [c, CATEGORY_LABELS[c], 1]), ["rating", "Rating", 1]];
-    document.getElementById("pfHead").innerHTML = `<tr><th class="rank">#</th>${cols.map(([c, l, num]) =>
-      `<th data-k="${c}" class="${num ? "num" : ""}${c === k ? " sorted" : ""}">${l}<span class="arrow">${c === k ? (pfSortDir === -1 ? " ▼" : " ▲") : ""}</span></th>`).join("")}</tr>`;
+                  ["mv", "TM<sup>*</sup>", 1, TM_TIP],
+                  ...cats.map(c => [c, CATEGORY_LABELS[c], 1]), ["rating", "Rating", 1], ["ev", "EV", 1, EV_TIP]];
+    document.getElementById("pfHead").innerHTML = `<tr><th class="rank">#</th>${cols.map(([c, l, num, tip]) =>
+      `<th data-k="${c}" class="${num ? "num" : ""}${tip ? " has-tip" : ""}${c === k ? " sorted" : ""}"${tip ? ` data-tip="${tip}"` : ""}>${l}<span class="arrow">${c === k ? (pfSortDir === -1 ? " ▼" : " ▲") : ""}</span></th>`).join("")}</tr>`;
     document.getElementById("pfCount").textContent = `${pfList.length.toLocaleString()} players`;
     renderFinderRows();
   }
@@ -1059,14 +1074,16 @@
         <td>${escapeHTML(p.team || "–")}</td>
         <td>${escapeHTML(p.league)}</td>
         <td class="num">${p.age ?? "–"}</td>
+        <td class="num">${p.mv ? "€" + p.mv + "M" : "–"}</td>
         ${cats.map(c => {
           const [lo, hi] = pfRanges[c];
           const on = lo > 0 || hi < 10 || c === pfSortKey;
           return `<td class="num cat${on ? " on" : ""}">${p[c] === null ? "–" : p[c].toFixed(1)}</td>`;
         }).join("")}
         <td class="num rating">${fmt(p.rating, 2)}<span class="bar"><span style="width:${Math.max(0, Math.min(100, (p.rating || 0) * 10))}%"></span></span></td>
+        <td class="num">${p.ev === null ? "–" : "€" + p.ev.toFixed(1) + "M"}</td>
       </tr>`;
-    }).join("") || `<tr><td colspan="${cats.length + 6}" class="empty-row">No players match these ranges</td></tr>`;
+    }).join("") || `<tr><td colspan="${cats.length + 8}" class="empty-row">No players match these ranges</td></tr>`;
     const pages = Math.max(1, Math.ceil(pfList.length / PAGE_SIZE));
     document.getElementById("pfPage").textContent = `Page ${pfPage + 1} of ${pages}`;
     document.getElementById("pfPrev").disabled = pfPage === 0;
@@ -1607,7 +1624,7 @@
       players = toObjects(parseCSV(await res.text()));
     } catch (e) {
       document.getElementById("rows").innerHTML =
-        `<tr><td colspan="9" class="status">Could not load ${DATA_FILE}. Make sure it sits next to index.html.</td></tr>`;
+        `<tr><td colspan="10" class="status">Could not load ${DATA_FILE}. Make sure it sits next to index.html.</td></tr>`;
       return;
     }
 
