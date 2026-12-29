@@ -709,6 +709,15 @@
     return Math.exp(evCurve(pct) + ageTerm + (EV_POS[position] || 0));
   }
 
+  // EV colour scale (log): white at €0.5M or less, full green at €100M or more
+  const EV_WHITE = 0.5, EV_GREEN = 100, EV_RGB = [34, 211, 107];
+  function evColor(ev) {
+    if (ev === null) return "inherit";
+    const t = Math.max(0, Math.min(1, Math.log(ev / EV_WHITE) / Math.log(EV_GREEN / EV_WHITE)));
+    const [r, g, b] = EV_RGB.map(c => Math.round(255 + (c - 255) * t));
+    return `rgb(${r}, ${g}, ${b})`;
+  }
+
   // Percentile of each rating within its position (ties share the average rank)
   function addExpectedValues(list) {
     const byPos = {};
@@ -906,7 +915,7 @@
           <td class="num">${p.mv ? "€" + p.mv + "M" : "–"}</td>
           <td class="col-foot">${p.foot ? escapeHTML(p.foot) : "–"}</td>
           <td class="num rating">${fmt(p.rating, 2)}<span class="bar"><span style="width:${Math.max(0, Math.min(100, (p.rating || 0) * 10))}%"></span></span></td>
-          <td class="num ev">${p.ev === null ? "–" : "€" + p.ev.toFixed(1) + "M"}</td>
+          <td class="num ev" style="color:${evColor(p.ev)}">${p.ev === null ? "–" : "€" + p.ev.toFixed(1) + "M"}</td>
         </tr>`).join("");
     }
 
@@ -972,7 +981,7 @@
       stat("Age", p.age ?? "–") +
       stat("Minutes", p.mp ?? "–") +
       stat("TM<sup>*</sup>", p.mv ? "€" + p.mv + "M" : "–") +
-      stat("EV", p.ev === null ? "–" : `<span class="ev">€${p.ev.toFixed(1)}M</span>`) +
+      stat("EV", p.ev === null ? "–" : `<span class="ev" style="color:${evColor(p.ev)}">€${p.ev.toFixed(1)}M</span>`) +
       (p.foot ? stat("Foot", escapeHTML(p.foot)) : "");
     const cats = CATEGORIES[p.position];
     document.getElementById("profile-radar").innerHTML = radarSVG(cats, cats.map(k => p[k]));
@@ -1119,7 +1128,7 @@
           return `<td class="num cat${on ? " on" : ""}">${p[c] === null ? "–" : p[c].toFixed(1)}</td>`;
         }).join("")}
         <td class="num rating">${fmt(p.rating, 2)}<span class="bar"><span style="width:${Math.max(0, Math.min(100, (p.rating || 0) * 10))}%"></span></span></td>
-        <td class="num ev">${p.ev === null ? "–" : "€" + p.ev.toFixed(1) + "M"}</td>
+        <td class="num ev" style="color:${evColor(p.ev)}">${p.ev === null ? "–" : "€" + p.ev.toFixed(1) + "M"}</td>
       </tr>`;
     }).join("") || `<tr><td colspan="${cats.length + 8}" class="empty-row">No players match these ranges</td></tr>`;
     const pages = Math.max(1, Math.ceil(pfList.length / PAGE_SIZE));
