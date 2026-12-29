@@ -930,7 +930,7 @@
 
   // ---------- Behind the Model ----------
   const SLIDE_COUNT = 17;
-  const slideSrc = i => `slides/slide-${String(i + 1).padStart(2, "0")}.jpg`;
+  const slideSrc = i => `slide-${String(i + 1).padStart(2, "0")}.jpg`;
   let slide = 0;
   function showSlide(i) {
     slide = Math.max(0, Math.min(SLIDE_COUNT - 1, i));
