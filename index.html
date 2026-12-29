@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How close is any footballer to being the perfect player?</title>
+<title>Recruitment Data Analytics</title>
 <style>
   @import url("https://cdn.jsdelivr.net/npm/@fontsource/cascadia-mono@5/index.css");
   @import url("https://cdn.jsdelivr.net/npm/@fontsource/cascadia-mono@5/700.css");
@@ -597,7 +597,7 @@
       <div id="pfSliders" class="pf-sliders"></div>
     </div>
     <div class="meta">
-      <span><span id="pfCount"></span><span class="season-note"> · Category numbers have no league coefficient applied</span></span>
+      <span><span id="pfCount"></span><span class="season-note"> · Grouped KPIs have no league coefficient applied</span></span>
       <span>Click a column header to sort</span>
     </div>
     <div class="table-wrap">
@@ -1192,7 +1192,7 @@
           ${radarMulti(cats, [{ values: cats.map(k => p[k]), color }], true)}
         </div>`;
       }).join("")}</div>
-      <p class="cmp-note">Category numbers have no league coefficient applied</p>`;
+      <p class="cmp-note">Grouped KPIs have no league coefficient applied</p>`;
       return;
     }
     // Overlapping: players can only share a chart when they have the same categories,
@@ -1206,7 +1206,7 @@
     const note = groups.size > 1
       ? "Positions have different categories, so players are overlapped by position group · "
       : "";
-    out.innerHTML = `<p class="cmp-note">${note}Category numbers have no league coefficient applied</p>` +
+    out.innerHTML = `<p class="cmp-note">${note}Grouped KPIs have no league coefficient applied</p>` +
       [...groups.entries()].map(([key, list]) => {
         const cats = key.split(",");
         const posNames = [...new Set(list.map(c => posLabel(c.p)))].join(" & ");
@@ -1548,7 +1548,6 @@
     const [title, sub] = WIDGET_HEADERS[key] || MODEL_HEADER;
     document.getElementById("pageTitle").textContent = title;
     document.getElementById("pageSubtitle").textContent = sub;
-    document.title = title;
   }
 
   // Switching tab forgets sorting, page, opened leagues and chosen players, and goes
