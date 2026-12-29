@@ -687,11 +687,12 @@
   //    6,894 matched players, then rising in a straight line from the 99th percentile
   //    to EV_TOP (a 100th-percentile CB aged 27).
   // 3. Age: +4.5% per year younger than 27, -12.6% per year from 27 and -21% per year after 31.
-  // 4. Position: CBs/RBsLBs x1.00, CMs - Def x1.14, CMs - Att x1.46, RWsLWs/STs x1.47.
+  // 4. Position: CBs/RBsLBs x1.00, CMs - Def x1.15, CMs - Att x1.40, RWsLWs x1.45, STs x1.60.
   const EV_TOP = 80;
   const EV_CURVE = { c: -0.8791, p: 1.3547, knots: [[0.5, 0.7143], [0.75, 3.7035], [0.9, 10.8709], [0.95, 3.0855], [0.98, 32.9945]] };
   const EV_AGE = { young: -0.0446, old: -0.1342, veryOld: -0.1057 };
-  const EV_POS = { cb: 0, fb: 0, cm_def: 0.1335, cm_att: 0.3775, winger: 0.3866, st: 0.3866 };
+  const EV_POS_MULT = { cb: 1.00, fb: 1.00, cm_def: 1.15, cm_att: 1.40, winger: 1.45, st: 1.60 };
+  const EV_POS = Object.fromEntries(Object.entries(EV_POS_MULT).map(([k, m]) => [k, Math.log(m)]));
   const EV_KINK = 0.99;
 
   const evCurve = pct => {
